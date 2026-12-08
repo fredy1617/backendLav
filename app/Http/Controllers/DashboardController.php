@@ -61,7 +61,6 @@ class DashboardController extends Controller
         }
     }
 
-
     /**
      * =========================================================
      * NOTIFICACIONES PARA LA CAMPANITA
@@ -120,7 +119,6 @@ class DashboardController extends Controller
         }
     }
 
-
     /**
      * =========================================================
      * CLIENTES POR CATEGORÍA
@@ -163,7 +161,6 @@ class DashboardController extends Controller
             return $this->errorResponse($e);
         }
     }
-
 
     /**
      * =========================================================
@@ -237,7 +234,6 @@ class DashboardController extends Controller
         }
     }
 
-
     /**
      * =========================================================
      * LISTADO DE COBIJAS PENDIENTES PARA EL DASHBOARD
@@ -261,10 +257,9 @@ class DashboardController extends Controller
         }
     }
 
-
     /**
      * =========================================================
-     * CONSULTA BASE DE COBIJAS
+     * CONSULTA BASE DE PRENDAS PENDIENTES DE RECOGER
      * =========================================================
      */
     private function blanketsQuery()
@@ -274,16 +269,57 @@ class DashboardController extends Controller
         return Order::with([
             'customer',
             'details' => function ($query) {
-                $query->where('service_name', 'like', '%cobija%');
+                $this->filterBlanketServices($query);
             },
         ])
             ->where('status', 'Lista')
             ->whereNotNull('ready_at')
             ->where('ready_at', '<=', $fechaLimite)
             ->whereHas('details', function ($query) {
-                $query->where('service_name', 'like', '%cobija%');
+                $this->filterBlanketServices($query);
             })
             ->orderBy('ready_at');
+    }
+
+    /**
+     * =========================================================
+     * DETECTAR VARIANTES DE COBIJAS Y COBERTORES
+     * =========================================================
+     */
+    private function filterBlanketServices($query)
+    {
+        $keywords = [
+            // Cobijas y cobertores
+            'cob',
+            'cobija',
+            'cobijas',
+            'cobertor',
+            'cobertores',
+
+            // Otras prendas similares
+            'colcha',
+            'colchas',
+            'edredon',
+            'edredón',
+            'edredones',
+            'cubrecama',
+            'cubrecamas',
+            'frazada',
+            'frazadas',
+            'manta',
+            'mantas',
+        ];
+
+        $query->where(function ($q) use ($keywords) {
+            foreach ($keywords as $keyword) {
+                $q->orWhereRaw(
+                    'LOWER(service_name) LIKE ?',
+                    ['%' . mb_strtolower($keyword) . '%']
+                );
+            }
+        });
+
+        return $query;
     }
 
 
@@ -313,7 +349,6 @@ class DashboardController extends Controller
             'total' => (float) $order->total,
         ];
     }
-
 
     /**
      * =========================================================
@@ -370,7 +405,6 @@ class DashboardController extends Controller
         return $query;
     }
 
-
     /**
      * =========================================================
      * FORMATEAR CLIENTE
@@ -390,7 +424,6 @@ class DashboardController extends Controller
                 : null,
         ];
     }
-
 
     /**
      * =========================================================
